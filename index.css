@@ -477,3 +477,6 @@ h3 { font-size: 32px; font-style: italic; }
 .tag { font-size: 12px; font-style: italic; }
 .banner { font-size: 22px; font-style: italic; }
 .ft { font-size: 16px; }
+
+.size { flex: none; max-width: 80px; font-size: 16px; text-align: right; overflow-wrap: anywhere; }
+.out .size { opacity: 0.4; }
