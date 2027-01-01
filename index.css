@@ -480,3 +480,18 @@ h3 { font-size: 32px; font-style: italic; }
 
 .size { flex: none; max-width: 80px; font-size: 16px; text-align: right; overflow-wrap: anywhere; }
 .out .size { opacity: 0.4; }
+
+/* several sizes of one item */
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.chip { border: 1px solid var(--c); border-radius: 20px; padding: 1px 8px; font-size: 17px; color: var(--c); white-space: nowrap; }
+.chip em { color: var(--ink); font-size: 15px; }
+.chip s { opacity: 0.6; font-size: 14px; }
+.more { border-left: 3px solid var(--l); padding-left: 10px; }
+
+/* customer view (opened from a QR code) */
+body.view { background: var(--bg); color: var(--ink); }
+.view .hd { height: auto; padding: 24px 18px; }
+.view .hd h1 { font-size: 52px; white-space: normal; margin: 0; }
+.view .banner { position: static; max-width: none; margin-top: 12px; color: #231a14; }
+.view .list { max-width: 520px; margin: auto; padding: 14px; }
+.view .m img { width: 56px; height: 56px; }
