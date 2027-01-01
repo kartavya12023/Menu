@@ -203,12 +203,33 @@ function commit() {
 const live = (i) => D().offers.find((o) => o.id === i.o && o.on);
 
 // ===== Drawing the menu pages =====
+// An item's first size is kept on the item itself; any extra sizes are in item.v
+const sizes = (i) =>
+  [{ s: i.s, p: i.p, op: i.op }, ...(i.v || [])].filter((x) => x.s || (x.p ?? '') !== '');
+const price = (i, x) =>
+  live(i) && (x.op ?? '') !== ''
+    ? `<s>₹${esc(x.p)}</s> ₹${esc(x.op)}`
+    : (x.p ?? '') !== ''
+      ? '₹' + esc(x.p)
+      : '';
+
 function row(i) {
   const o = i.op !== '' && live(i),
     src = photo(i);
   return `<div class="m ${i.out ? 'out' : ''}"><img src="${src}" alt="">
-<div class="tx"><b>${esc(i.n)}</b>${i.new ? '<em class="tag">NEW</em>' : ''}${i.out ? '<em class="tag">SOLD OUT</em>' : ''}<span>${esc(i.d)}</span></div>
-${i.s ? `<em class="size">${esc(i.s)}</em>` : ''}<div class="pr">${o ? `<s>₹${esc(i.p)}</s>₹${esc(i.op)}` : i.p !== '' ? '₹' + esc(i.p) : ''}</div></div>`;
+<div class="tx"><b>${esc(i.n)}</b>${i.new ? '<em class="tag">NEW</em>' : ''}${i.out ? '<em class="tag">SOLD OUT</em>' : ''}<span>${esc(i.d)}</span>${
+    sizes(i).length > 1
+      ? `<div class="chips">${sizes(i)
+          .map((x) => `<div class="chip">${x.s ? `<em>${esc(x.s)}</em> ` : ''}${price(i, x)}</div>`)
+          .join('')}</div>`
+      : ''
+  }</div>${
+    sizes(i).length > 1
+      ? ''
+      : sizes(i)
+          .map((x) => `${x.s ? `<em class="size">${esc(x.s)}</em>` : ''}<div class="pr">${price(i, x).replace('</s> ', '</s>')}</div>`)
+          .join('')
+  }</div>`;
 }
 function render() {
   const d = D(),
@@ -285,7 +306,12 @@ const btn = (label, a, x = '', y = '', c = '') =>
   `<button class="${c}" data-a="${a}" data-x="${x}" data-y="${y}">${label}</button>`;
 const sum = (i) => {
   return `<img src="${photo(i)}" alt="">
-<div><b>${esc(i.n)}</b><span>${i.s ? esc(i.s) + ', ' : ''}${i.p === '' ? 'No price yet' : '₹' + esc(i.o && i.op !== '' && live(i) ? i.op : i.p)}${i.out ? ', sold out' : ''}</span></div>`;
+<div><b>${esc(i.n)}</b><span>${
+    sizes(i).length > 1
+      ? sizes(i).length + ' sizes'
+      : (i.s ? esc(i.s) + ', ' : '') +
+        (i.p === '' ? 'No price yet' : '₹' + esc(live(i) && i.op !== '' ? i.op : i.p))
+  }${i.out ? ', sold out' : ''}</span></div>`;
 };
 const head = (t, h) => `<h3>${t}</h3><p class="hint">${h}</p>`;
 function editor() {
@@ -324,7 +350,13 @@ function editor() {
 <summary>${sum(i)}</summary>
 <div class="row">${inp('Item name', p + 'n', i.n)}</div>
 <div class="row">${inp('Size (e.g. 500 g, 50 ml)', p + 's', i.s)}</div>
-<div class="row">${inp('Price ₹', p + 'p', i.p, 'number')}<label>Offer<select data-p="${p}o"><option value="">No offer</option>${d.offers.map((o) => `<option value="${o.id}" ${o.id === i.o ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label></div>${i.o ? `<div class="row">${inp('Offer price ₹', p + 'op', i.op, 'number')}</div>` : ''}<div class="row">${inp('What is in it', p + 'd', i.d)}</div>
+<div class="row">${inp('Price ₹', p + 'p', i.p, 'number')}<label>Offer<select data-p="${p}o"><option value="">No offer</option>${d.offers.map((o) => `<option value="${o.id}" ${o.id === i.o ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label></div>${i.o ? `<div class="row">${inp('Offer price ₹', p + 'op', i.op, 'number')}</div>` : ''}${(i.v || [])
+  .map(
+    (x, n) => `<div class="more"><div class="row">${inp('Size', `${p}v.${n}.s`, x.s)}${inp('Price ₹', `${p}v.${n}.p`, x.p, 'number')}</div>
+<div class="row">${i.o ? inp('Offer price ₹', `${p}v.${n}.op`, x.op, 'number') : ''}${btn('Remove size', 'rmv', k, n, 'del')}</div></div>`,
+  )
+  .join('')}<div class="row">${btn('+ Add another size', 'addv', k)}</div>
+<div class="row">${inp('What is in it', p + 'd', i.d)}</div>
 <div class="row">${chk('New', p + 'new', i.new)}${chk('Sold out', p + 'out', i.out)}</div>
 <div class="row">
 <label class="btn">📷 Photo<input type="file" accept="image/*" data-img="${k}" hidden></label>${btn('↑ Move up', 'up', a, b)}${btn('Remove', 'rm', a, b, 'del')}</div></details>`;
@@ -399,12 +431,14 @@ const A = {
         btn('Rename', 'ren') +
         btn('Delete this menu', 'del', '', '', 'del') +
         btn('Download backup', 'bk') +
+        btn('QR code for this menu', 'qr') +
         '<label class="btn wide" style="margin-top:8px">Restore backup<input type="file" accept=".json" id="rs" hidden></label>',
     ),
   get: () =>
     sheet(
       head('Share your menu', 'Pictures are best for WhatsApp. PDF is best for printing.') +
         '<p><b>This menu</b></p>' +
+        btn('QR code for this menu', 'qr', '', '', 'wide') +
         btn('Pictures', 'make', 'png', 'one', 'go wide') +
         btn('PDF', 'make', 'pdf', 'one', 'wide') +
         '<p><b>All menus together</b></p>' +
@@ -419,6 +453,15 @@ const A = {
     }
   },
   make: (kind, scope) => makeFiles(kind, scope === 'all'),
+  addv: (k) => {
+    const [a, b] = k.split('.');
+    (D().cats[a].items[b].v ||= []).push({ s: '', p: '', op: '' });
+  },
+  rmv: (k, n) => {
+    const [a, b] = k.split('.');
+    D().cats[a].items[b].v.splice(n, 1);
+  },
+  qr: () => showQR(),
   theme: (x) => (D().theme = +x),
   add: (a) =>
     (open[a + '.' + D().cats[a].items.length] = D().cats[a].items.push({
@@ -447,10 +490,9 @@ const A = {
     confirm('Put every priced item in this offer at 10% off?') &&
     D().cats.forEach((c) =>
       c.items.forEach((i) => {
-        if (i.p !== '') {
-          i.o = D().offers[a].id;
-          i.op = Math.round(i.p * 0.9);
-        }
+        const priced = [i, ...(i.v || [])].filter((x) => x.p !== '');
+        if (priced.length) i.o = D().offers[a].id;
+        priced.forEach((x) => (x.op = Math.round(x.p * 0.9)));
       }),
     ),
   newm: () => {
@@ -554,6 +596,84 @@ async function makeFiles(kind, all) {
   }
 }
 
+// ===== QR code =====
+async function pipe(bytes, stream) {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+}
+async function menuLink() {
+  const d = structuredClone(D());
+  d.offers = d.offers.filter((o) => o.on);
+  // your own uploaded photos are too big for a QR code
+  d.cats.forEach((c) => c.items.forEach((i) => i.img.startsWith('data:') && (i.img = '')));
+  const json = JSON.stringify(d, (k, v) => (v === '' || v === false ? undefined : v));
+  const zip = await pipe(new TextEncoder().encode(json), new CompressionStream('deflate-raw'));
+  const code = btoa(String.fromCharCode(...zip)).replace(/\+/g, '-').replace(/\//g, '_');
+  return location.href.split('#')[0] + '#m=' + code;
+}
+async function showQR() {
+  if (!location.protocol.startsWith('http'))
+    return alert('Open the page from your website address first, then make the QR code.');
+  try {
+    const q = qrcode(0, 'L');
+    q.addData(await menuLink());
+    q.make();
+    const n = q.getModuleCount(),
+      px = Math.ceil(1000 / (n + 8)),
+      size = (n + 8) * px,
+      c = document.createElement('canvas'),
+      g = c.getContext('2d');
+    c.width = size;
+    c.height = size + 120;
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#000';
+    for (let r = 0; r < n; r++)
+      for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect((k + 4) * px, (r + 4) * px, px, px);
+    await document.fonts.ready;
+    g.textAlign = 'center';
+    g.font = "64px 'Instrument Serif', serif";
+    g.fillText(`Scan for our ${D().title} menu`, size / 2, size + 60, size - 40);
+    const url = c.toDataURL('image/png');
+    sheet(
+      head('QR code', 'Make a new one after you change this menu.') +
+        `<img src="${url}" alt="QR code for this menu" style="width:100%">` +
+        `<a class="btn go wide" href="${url}" download="${esc(db.m[db.cur].name)} QR.png">Save QR code</a>`,
+    );
+  } catch (e) {
+    sheet(head('Could not make the QR code', 'Check your internet, or split a very long menu into two.'));
+  }
+}
+// What a customer sees after scanning: only the menu
+async function showShared() {
+  document.body.className = 'view';
+  try {
+    const code = location.hash.slice(3).replace(/-/g, '+').replace(/_/g, '/');
+    const bytes = Uint8Array.from(atob(code), (x) => x.charCodeAt(0));
+    const d = JSON.parse(new TextDecoder().decode(await pipe(bytes, new DecompressionStream('deflate-raw'))));
+    d.cats.forEach(
+      (c) => (c.items = c.items.map((i) => ({ n: '', d: '', p: '', op: '', o: '', img: '', ...i }))),
+    );
+    db = { cur: 'v', m: { v: { name: d.title, d } } };
+    const t = T[d.theme] || T[0];
+    document.title = `${d.title || ''} menu`;
+    document.body.style.cssText = `--bg:${t[1]};--head:${t[2]};--ht:${t[3]};--gold:${t[4]};--ink:${t[5]}`;
+    document.body.innerHTML =
+      `<div class="hd"><small>${esc(d.eyebrow)}</small><h1>${esc(d.title)}</h1><div>${esc(d.sub)}</div>` +
+      d.offers.map((o) => `<div class="banner">${esc(o.name)}</div>`).join('') +
+      '</div><div class="list">' +
+      d.cats
+        .filter((c) => c.items.length)
+        .map((c, n) => {
+          const [bg, fg] = t[6] ? [t[6], t[7]] : PC[n % 4];
+          return `<div class="card" style="--cb:${bg};--c:${fg}"><h2>${esc(c.name)}</h2>${c.items.map(row).join('')}</div>`;
+        })
+        .join('') +
+      `<p>${esc(d.foot)}</p></div>`;
+  } catch (e) {
+    document.body.textContent = 'This menu link did not open. Please scan the code again.';
+  }
+}
+
 // ===== Taps and typing =====
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]');
@@ -562,7 +682,7 @@ document.addEventListener('click', (e) => {
   if (['newm', 'copy', 'ren', 'del'].includes(a)) $('#sheet').close();
   A[a](x, y);
   if (a === 'tab') fit();
-  if (!['make', 'bk', 'menu', 'get', 'close', 'share', 'save'].includes(a)) {
+  if (!['make', 'qr', 'bk', 'menu', 'get', 'close', 'share', 'save'].includes(a)) {
     if (a !== 'undo' && a !== 'tab') commit();
     all();
   }
@@ -693,6 +813,9 @@ const PH = {
 };
 
 // ===== Start the app =====
+onhashchange = () => location.reload();
+if (location.hash.startsWith('#m=')) showShared();
+else {
 try {
   db = JSON.parse(localStorage.menus);
 } catch (e) {}
@@ -706,3 +829,4 @@ onresize = fit;
 last = JSON.stringify(db);
 all();
 document.fonts.ready.then(render);
+}
