@@ -275,19 +275,19 @@ function render() {
       if (n >= cols.length) page();
     };
     let e = card(),
-      count = 0;
+      placed = 0;
     c.items.forEach((i) => {
       e.insertAdjacentHTML('beforeend', row(i));
-      if (used(cols[n]) > 898) {
-        const r = e.lastChild;
+      while (used(cols[n]) > 898) {
+        if (cols[n].children.length === 1 && e.querySelectorAll('.m').length === 1) break;
+        const r = e.lastElementChild;
         r.remove();
-        if (!count) e.remove();
+        if (!e.querySelector('.m')) e.remove();
         next();
-        e = card(count > 0);
+        e = card(placed > 0);
         e.append(r);
-        count = 0;
       }
-      count++;
+      placed++;
     });
   });
   [...z.querySelectorAll('.no')].forEach(
