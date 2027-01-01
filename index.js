@@ -208,7 +208,7 @@ function row(i) {
     src = photo(i);
   return `<div class="m ${i.out ? 'out' : ''}"><img src="${src}" alt="">
 <div class="tx"><b>${esc(i.n)}</b>${i.new ? '<em class="tag">NEW</em>' : ''}${i.out ? '<em class="tag">SOLD OUT</em>' : ''}<span>${esc(i.d)}</span></div>
-<div class="pr">${o ? `<s>₹${esc(i.p)}</s>₹${esc(i.op)}` : i.p !== '' ? '₹' + esc(i.p) : ''}</div></div>`;
+${i.s ? `<em class="size">${esc(i.s)}</em>` : ''}<div class="pr">${o ? `<s>₹${esc(i.p)}</s>₹${esc(i.op)}` : i.p !== '' ? '₹' + esc(i.p) : ''}</div></div>`;
 }
 function render() {
   const d = D(),
@@ -285,7 +285,7 @@ const btn = (label, a, x = '', y = '', c = '') =>
   `<button class="${c}" data-a="${a}" data-x="${x}" data-y="${y}">${label}</button>`;
 const sum = (i) => {
   return `<img src="${photo(i)}" alt="">
-<div><b>${esc(i.n)}</b><span>${i.p === '' ? 'No price yet' : '₹' + esc(i.o && i.op !== '' && live(i) ? i.op : i.p)}${i.out ? ', sold out' : ''}</span></div>`;
+<div><b>${esc(i.n)}</b><span>${i.s ? esc(i.s) + ', ' : ''}${i.p === '' ? 'No price yet' : '₹' + esc(i.o && i.op !== '' && live(i) ? i.op : i.p)}${i.out ? ', sold out' : ''}</span></div>`;
 };
 const head = (t, h) => `<h3>${t}</h3><p class="hint">${h}</p>`;
 function editor() {
@@ -323,6 +323,7 @@ function editor() {
               return `<details class="item" data-k="${k}" ${open[k] ? 'open' : ''}>
 <summary>${sum(i)}</summary>
 <div class="row">${inp('Item name', p + 'n', i.n)}</div>
+<div class="row">${inp('Size (e.g. 500 g, 50 ml)', p + 's', i.s)}</div>
 <div class="row">${inp('Price ₹', p + 'p', i.p, 'number')}<label>Offer<select data-p="${p}o"><option value="">No offer</option>${d.offers.map((o) => `<option value="${o.id}" ${o.id === i.o ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label></div>${i.o ? `<div class="row">${inp('Offer price ₹', p + 'op', i.op, 'number')}</div>` : ''}<div class="row">${inp('What is in it', p + 'd', i.d)}</div>
 <div class="row">${chk('New', p + 'new', i.new)}${chk('Sold out', p + 'out', i.out)}</div>
 <div class="row">
