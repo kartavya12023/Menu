@@ -22,7 +22,16 @@
     </header>
     <main>
       <section id="edit"></section>
-      <section id="pages"><div id="zoom"></div></section>
+      <section id="pages">
+        <div id="sizebar"></div>
+        <div id="stage"><div id="zoom"></div></div>
+        <div id="pager">
+          <button id="prev" data-a="step" data-x="-1" aria-label="Previous page">‹</button>
+          <span id="pageno"></span>
+          <button id="next" data-a="step" data-x="1" aria-label="Next page">›</button>
+          <button id="pgall" data-a="pgall">All pages</button>
+        </div>
+      </section>
     </main>
     <nav id="tabs"></nav>
     <dialog id="sheet"></dialog>
